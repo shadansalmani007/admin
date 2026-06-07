@@ -1,0 +1,155 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap");
+@import "./styles/legacy.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  font-family: "Manrope", sans-serif;
+  background: #eef4ff;
+  color: #0f172a;
+  --app-bg:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.16), transparent 24%),
+    radial-gradient(circle at top right, rgba(14, 165, 233, 0.13), transparent 26%),
+    radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.08), transparent 24%),
+    linear-gradient(180deg, #f8fbff 0%, #eef4ff 46%, #f8fafc 100%);
+  --panel-border: rgba(255, 255, 255, 0.72);
+  --panel-shadow: 0 28px 80px -42px rgba(15, 23, 42, 0.38);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #eef4ff;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: "Space Grotesk", "Manrope", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@layer components {
+  .page-shell {
+    @apply space-y-6;
+  }
+
+  .hero-panel {
+    @apply relative overflow-hidden rounded-[36px] border px-6 py-7 shadow-[0_28px_90px_-42px_rgba(15,23,42,0.52)] sm:px-8;
+    border-color: rgba(15, 23, 42, 0.08);
+    background:
+      radial-gradient(circle at top right, rgba(125, 211, 252, 0.2), transparent 24%),
+      radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.18), transparent 26%),
+      linear-gradient(135deg, #020617 0%, #0f172a 34%, #1d4ed8 100%);
+  }
+
+  .glass-panel {
+    @apply rounded-[30px] border bg-white/80 shadow-[0_24px_80px_-38px_rgba(15,23,42,0.3)] backdrop-blur-xl;
+    border-color: var(--panel-border);
+  }
+
+  .soft-panel {
+    @apply rounded-[28px] border bg-white/90 shadow-[0_18px_56px_-34px_rgba(15,23,42,0.22)] backdrop-blur;
+    border-color: rgba(226, 232, 240, 0.9);
+  }
+
+  .subtle-panel {
+    @apply rounded-[24px] border bg-slate-50/90 shadow-sm;
+    border-color: rgba(226, 232, 240, 0.92);
+  }
+
+  .section-kicker {
+    @apply inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.28em] text-sky-100 backdrop-blur;
+  }
+
+  .metric-chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-2 text-xs font-semibold text-white/90 shadow-sm backdrop-blur;
+  }
+
+  .surface-input {
+    @apply w-full rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100;
+  }
+
+  .primary-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-blue-600 px-5 py-3 text-sm font-bold text-white shadow-[0_16px_40px_-18px_rgba(37,99,235,0.6)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_48px_-18px_rgba(37,99,235,0.68)] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .secondary-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white;
+  }
+
+  .danger-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 transition duration-200 hover:-translate-y-0.5 hover:bg-rose-100;
+  }
+
+  .surface-table {
+    @apply min-w-full border-separate border-spacing-y-3;
+  }
+
+  .surface-table thead th {
+    @apply px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.24em] text-slate-400;
+  }
+
+  .surface-table tbody tr {
+    @apply overflow-hidden rounded-[22px] bg-white shadow-[0_12px_36px_-28px_rgba(15,23,42,0.28)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_42px_-28px_rgba(15,23,42,0.34)];
+  }
+
+  .surface-table tbody td {
+    @apply border-y border-slate-100 bg-white px-4 py-4 text-sm text-slate-600;
+  }
+
+  .surface-table tbody td:first-child {
+    @apply rounded-l-[22px] border-l;
+  }
+
+  .surface-table tbody td:last-child {
+    @apply rounded-r-[22px] border-r;
+  }
+
+  .page-backdrop {
+    position: relative;
+  }
+
+  .page-backdrop::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.14), transparent 16%),
+      radial-gradient(circle at 85% 8%, rgba(99, 102, 241, 0.12), transparent 18%),
+      radial-gradient(circle at 20% 88%, rgba(14, 165, 233, 0.08), transparent 20%);
+    z-index: -1;
+  }
+}
