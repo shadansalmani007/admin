@@ -79,55 +79,87 @@ function buildPointCollection(points = []) {
     .map(normalizePointForPayload);
 }
 
+function normalizeText(value = "") {
+  return String(value || "").trim().toLowerCase();
+}
+
+function getStopIdentity(stop = {}, fallbackIndex = -1) {
+  return stop?._id || stop?.id || `__index_${fallbackIndex}`;
+}
+
+function getStopSequence(stop = {}, fallbackIndex = 0) {
+  const numericSequence = Number(stop?.sequence);
+
+  if (Number.isFinite(numericSequence) && numericSequence > 0) {
+    return numericSequence;
+  }
+
+  return fallbackIndex + 1;
+}
+
 export function splitStopsForForm(stops = [], source = "", destination = "") {
   const normalizedStops = Array.isArray(stops) ? stops : [];
-  const sourceStop =
-    normalizedStops.find((stop) => stop?.isSource) ||
-    normalizedStops.find((stop) => String(stop?.city || "").trim() === String(source || "").trim()) ||
+  const orderedStops = normalizedStops
+    .map((stop, index) => ({
+      stop,
+      index,
+      id: getStopIdentity(stop, index),
+      sequence: getStopSequence(stop, index),
+      cityKey: normalizeText(stop?.city),
+    }))
+    .sort((left, right) => {
+      if (left.sequence !== right.sequence) {
+        return left.sequence - right.sequence;
+      }
+
+      return left.index - right.index;
+    });
+  const sourceCityKey = normalizeText(source);
+  const destinationCityKey = normalizeText(destination);
+
+  const sourceStopEntry =
+    orderedStops.find(({ stop }) => stop?.isSource) ||
+    orderedStops.find(({ cityKey }) => cityKey && cityKey === sourceCityKey) ||
+    orderedStops[0] ||
     null;
-  const destinationStop =
-    normalizedStops.find((stop) => stop?.isDestination) ||
-    normalizedStops.find((stop) => String(stop?.city || "").trim() === String(destination || "").trim()) ||
+  const destinationStopEntry =
+    orderedStops.find(({ stop }) => stop?.isDestination) ||
+    orderedStops.find(({ cityKey, id }) => cityKey && cityKey === destinationCityKey && id !== sourceStopEntry?.id) ||
+    orderedStops[orderedStops.length - 1] ||
     null;
-  const intermediateStops = normalizedStops
+  const sourceStop = sourceStopEntry?.stop || null;
+  const destinationStop = destinationStopEntry?.stop || null;
+  const intermediateStops = orderedStops
     .filter((stop) => {
-      const stopId = stop?._id || stop?.id;
-      const sourceId = sourceStop?._id || sourceStop?.id;
-      const destinationId = destinationStop?._id || destinationStop?.id;
-
-      if (sourceId && stopId && stopId === sourceId) {
+      if (stop.id === sourceStopEntry?.id) {
         return false;
       }
 
-      if (destinationId && stopId && stopId === destinationId) {
+      if (stop.id === destinationStopEntry?.id) {
         return false;
       }
 
-      if (stop?.isSource || stop?.isDestination) {
+      if (stop.stop?.isSource || stop.stop?.isDestination) {
         return false;
       }
 
-      if (
-        !stopId &&
-        (String(stop?.city || "").trim() === String(source || "").trim() ||
-          String(stop?.city || "").trim() === String(destination || "").trim())
-      ) {
+      if (stop.cityKey && (stop.cityKey === sourceCityKey || stop.cityKey === destinationCityKey)) {
         return false;
       }
 
       return true;
     })
     .map((stop) => ({
-      _id: stop?._id || stop?.id || "",
-      city: String(stop?.city || "").trim(),
-      arrivalTime: String(stop?.arrivalTime || "").trim(),
-      departureTime: String(stop?.departureTime || "").trim(),
+      _id: stop.stop?._id || stop.stop?.id || "",
+      city: String(stop.stop?.city || "").trim(),
+      arrivalTime: String(stop.stop?.arrivalTime || "").trim(),
+      departureTime: String(stop.stop?.departureTime || "").trim(),
       price:
-        stop?.price === undefined || stop?.price === null || stop?.price === ""
+        stop.stop?.price === undefined || stop.stop?.price === null || stop.stop?.price === ""
           ? ""
-          : String(stop.price).trim(),
-      pickupPoints: normalizePointCollection(stop?.pickupPoints),
-      dropPoints: normalizePointCollection(stop?.dropPoints),
+          : String(stop.stop.price).trim(),
+      pickupPoints: normalizePointCollection(stop.stop?.pickupPoints),
+      dropPoints: normalizePointCollection(stop.stop?.dropPoints),
     }));
 
   return {

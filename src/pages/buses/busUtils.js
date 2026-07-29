@@ -32,12 +32,31 @@ export const BUS_FIELD_LABELS = {
   isPublished: "Published Status",
 };
 
+function getAutoSeatLayoutName(totalSeats) {
+  const numericSeats = Number(totalSeats);
+  return Number.isFinite(numericSeats) && numericSeats > 0 ? `${numericSeats} Seat Layout` : "Seat Layout";
+}
+
+function isGeneratedSeatLayoutName(value = "") {
+  return /^\d+\s+seat(?:\s+static)?\s+layout$/i.test(String(value || "").trim()) || /^\d+\s+seated$/i.test(String(value || "").trim());
+}
+
 export function getSeatLayoutDisplayName(layout) {
   if (!layout) {
     return "Unknown layout";
   }
 
-  return layout.name || layout.layoutName || layout.code || layout.title || `Layout ${getEntityId(layout)}`;
+  const totalSeats = getSeatLayoutTotalSeats(layout);
+  const name = String(layout.name || "").trim();
+  const layoutName = String(layout.layoutName || "").trim();
+  const title = String(layout.title || "").trim();
+  const preferredName = name || layoutName || title;
+
+  if (totalSeats > 0 && (!preferredName || isGeneratedSeatLayoutName(preferredName))) {
+    return getAutoSeatLayoutName(totalSeats);
+  }
+
+  return preferredName || layout.code || `Layout ${getEntityId(layout)}`;
 }
 
 export function inferBusTypeFromSeatLayout(layout, fallbackBusType = "") {

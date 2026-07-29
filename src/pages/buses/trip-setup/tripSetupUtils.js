@@ -341,6 +341,10 @@ export function getReverseRouteDraft(route) {
         city: String(stop?.city || "").trim(),
         arrivalTime: String(stop?.arrivalTime || "").trim(),
         departureTime: String(stop?.departureTime || "").trim(),
+        price:
+          stop?.price === undefined || stop?.price === null || stop?.price === ""
+            ? ""
+            : String(stop.price).trim(),
       })),
     distanceKm: normalizedRoute.distanceKm,
     estimatedDuration: normalizedRoute.estimatedDuration,

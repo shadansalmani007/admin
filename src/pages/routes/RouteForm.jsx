@@ -196,13 +196,14 @@ function StopTimingSection({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Arrival Time
+            Bus Arival Time
           </label>
           <input
-            type="time"
+            type="text"
             name={arrivalName}
             value={arrivalValue}
             onChange={onChange}
+            placeholder="8:00 PM or 20:00"
             className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
           />
           <FieldError errors={arrivalErrors} />
@@ -213,10 +214,11 @@ function StopTimingSection({
             Departure Time
           </label>
           <input
-            type="time"
+            type="text"
             name={departureName}
             value={departureValue}
             onChange={onChange}
+            placeholder="8:15 PM or 20:15"
             className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
           />
           <FieldError errors={departureErrors} />
@@ -277,12 +279,13 @@ function IntermediateStopCard({
 
         <div>
           <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Arrival Time
+              Bus Arrival Time
           </label>
           <input
-            type="time"
+            type="text"
             value={stop.arrivalTime}
             onChange={(event) => onChange("arrivalTime", event.target.value)}
+            placeholder="8:30 PM or 20:30"
             className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-100"
           />
           <FieldError errors={fieldErrors.arrivalTime} />
@@ -293,9 +296,10 @@ function IntermediateStopCard({
             Departure Time
           </label>
           <input
-            type="time"
+            type="text"
             value={stop.departureTime}
             onChange={(event) => onChange("departureTime", event.target.value)}
+            placeholder="8:40 PM or 20:40"
             className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-100"
           />
           <FieldError errors={fieldErrors.departureTime} />

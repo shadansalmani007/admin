@@ -63,6 +63,22 @@ export function getBookingSchedule(booking) {
   return booking?.schedule || booking?.scheduleId || null;
 }
 
+export function getBusNumberText(booking) {
+  const bus = getBookingBus(booking);
+  const schedule = getBookingSchedule(booking);
+  const scheduleBus = schedule?.bus || schedule?.busId || null;
+
+  return bus?.busNumber || scheduleBus?.busNumber || booking?.busNumber || "N/A";
+}
+
+export function getBusNameText(booking) {
+  const bus = getBookingBus(booking);
+  const schedule = getBookingSchedule(booking);
+  const scheduleBus = schedule?.bus || schedule?.busId || null;
+
+  return bus?.busName || scheduleBus?.busName || booking?.busName || "N/A";
+}
+
 export function getBookingTitle(booking) {
   return (
     booking?.bookingNumber ||

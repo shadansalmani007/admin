@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCcw,
   Route,
+  Search,
   SignalHigh,
   Trash2,
   UploadCloud,
@@ -139,6 +140,35 @@ function getScheduleRoute(item) {
 function getRouteLabel(item) {
   const route = getScheduleRoute(item);
   return `${route.source || "Unknown source"} to ${route.destination || "Unknown destination"}`;
+}
+
+function matchesScheduleSearch(item, query) {
+  const normalizedQuery = String(query || "").trim().toLowerCase();
+
+  if (!normalizedQuery) {
+    return true;
+  }
+
+  const route = getScheduleRoute(item);
+  const bus = getScheduleBus(item);
+  const haystack = [
+    route?.source,
+    route?.destination,
+    getRouteLabel(item),
+    bus?.busName,
+    bus?.busNumber,
+    bus?.busType,
+    item?.departureDate,
+    item?.arrivalDate,
+    item?.departureTime,
+    item?.arrivalTime,
+    item?.status,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return haystack.includes(normalizedQuery);
 }
 
 function getSeatMetrics(item) {
@@ -324,9 +354,13 @@ function Schedules() {
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [confirmState, setConfirmState] = useState({ isOpen: false, item: null });
   const [actionLoading, setActionLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const skipInitialNoticeToastRef = useRef(Boolean(location.state?.notice));
 
-  const filteredItems = useMemo(() => items, [items]);
+  const filteredItems = useMemo(
+    () => items.filter((item) => matchesScheduleSearch(item, searchQuery)),
+    [items, searchQuery],
+  );
 
   const stats = useMemo(() => {
     const publishedCount = items.filter((item) => item?.isPublished).length;
@@ -480,6 +514,45 @@ function Schedules() {
       </section>
 
       <Notice message={notice} />
+
+      <section className="rounded-[32px] border border-white/70 bg-white/88 p-5 shadow-[0_16px_60px_-30px_rgba(15,23,42,0.25)] backdrop-blur">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-400">Search schedules</p>
+            <h2 className="mt-2 text-xl font-black tracking-tight text-slate-950">Find route, city, or bus quickly</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Search by source, destination, bus name, bus number, status, or time. Example: `patiala`
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <FilterChip label="Showing" value={`${filteredItems.length} of ${items.length}`} />
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <label className="relative block flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search schedules like Patiala, Delhi, BUS-102..."
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+            />
+          </label>
+
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Clear Search
+            </button>
+          ) : null}
+        </div>
+      </section>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard

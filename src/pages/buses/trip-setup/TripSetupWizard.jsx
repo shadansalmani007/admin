@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ChevronDown, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import Loader from "../../../components/common/Loader";
 import ErrorMessage from "../../../components/common/ErrorMessage";
@@ -363,7 +363,7 @@ function normalizeSubmissionError(error) {
   return normalizeBusApiError(error);
 }
 
-function TripSetupWizard({ busId }) {
+function TripSetupWizard({ busId, initialRouteId = "" }) {
   const navigate = useNavigate();
   const [buses, setBuses] = useState([]);
   const [routes, setRoutes] = useState([]);
@@ -378,7 +378,7 @@ function TripSetupWizard({ busId }) {
 
   const [routeMode, setRouteMode] = useState("existing");
   const [routeSearch, setRouteSearch] = useState("");
-  const [selectedRouteId, setSelectedRouteId] = useState("");
+  const [selectedRouteId, setSelectedRouteId] = useState(() => String(initialRouteId || ""));
   const [routeValues, setRouteValues] = useState(() => buildRouteDraft());
   const [routeFieldErrors, setRouteFieldErrors] = useState({});
 
@@ -1384,7 +1384,6 @@ function TripSetupWizard({ busId }) {
                 <details className="rounded-xl border border-slate-200 bg-slate-50">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-semibold text-slate-700">
                     View details
-                    <ChevronDown className="h-4 w-4 text-slate-400" />
                   </summary>
                   <div className="border-t border-slate-200 px-3 py-3">
                     <SummaryGrid
@@ -1522,7 +1521,6 @@ function TripSetupWizard({ busId }) {
                       <details className="rounded-xl border border-slate-200 bg-white">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-semibold text-slate-700">
                           View details
-                          <ChevronDown className="h-4 w-4 text-slate-400" />
                         </summary>
                         <div className="border-t border-slate-200 px-3 py-3">
                           <RouteDetailsForm

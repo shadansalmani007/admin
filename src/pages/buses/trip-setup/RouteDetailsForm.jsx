@@ -247,7 +247,7 @@ function RouteDetailsForm({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-slate-700">City</label>
                     <input
@@ -280,6 +280,20 @@ function RouteDetailsForm({
                       className="surface-input"
                     />
                     <FieldError errors={fieldErrors[`intermediateStops.${index}.departureTime`]} />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">Price</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={stop.price || ""}
+                      onChange={(event) => onStopChange(index, "price", event.target.value)}
+                      placeholder="200"
+                      className="surface-input"
+                    />
+                    <p className="mt-2 text-xs text-slate-400">Optional fare up to this intermediate station.</p>
+                    <FieldError errors={fieldErrors[`intermediateStops.${index}.price`]} />
                   </div>
                 </div>
               </div>

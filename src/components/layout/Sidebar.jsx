@@ -88,10 +88,6 @@ function Sidebar({ isOpen, onClose }) {
                 </p>
               </div>
             </div>
-
-            <p className="mt-4 text-xs font-medium leading-relaxed text-slate-500">
-              Use the top header for quick login, logout, and notifications on every page.
-            </p>
           </div>
         </div>
       </aside>

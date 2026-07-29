@@ -14,8 +14,10 @@ import {
 import { showToast } from "../../utils/toast";
 import {
   getBookedForDisplay,
+  getBusNameText,
   bookingStatusOptions,
   bookingsFromResponse,
+  getBusNumberText,
   getCustomerDisplayName,
   getCustomerEmail,
   getCustomerPhone,
@@ -368,6 +370,8 @@ function Bookings() {
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Booking</th>
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Customer</th>
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Route</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Bus Name</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Bus Number</th>
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Travel</th>
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Seats</th>
                   <th className="px-4 py-3 text-left text-[11px] font-bold uppercase text-slate-400">Amount</th>
@@ -411,6 +415,8 @@ function Bookings() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-sm text-slate-600">{getRouteDisplayText(booking)}</td>
+                    <td className="px-4 py-3.5 text-sm font-medium text-slate-700">{getBusNameText(booking)}</td>
+                    <td className="px-4 py-3.5 text-sm font-medium text-slate-700">{getBusNumberText(booking)}</td>
                     <td className="px-4 py-3.5 text-sm text-slate-600">{formatDate(booking.travelDate)}</td>
                     <td className="px-4 py-3.5 text-sm text-slate-600">{getSeatSummary(booking)}</td>
                     <td className="px-4 py-3.5 text-sm font-semibold text-slate-700">

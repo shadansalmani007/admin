@@ -6,14 +6,17 @@ import {
   getEntity,
   getRoutes,
   getSchedules,
+  updateRoute,
   updateEntity,
   updateSchedule,
 } from "../../api/adminApi";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import Loader from "../../components/common/Loader";
+import { buildRoutePayload, normalizeRouteFormValues } from "../routes/routeUtils";
 import {
   extractCollection,
   extractEntity,
+  extractPagination,
   formatCurrency,
   formatDate,
   formatLabel,
@@ -32,6 +35,8 @@ const PRICE_STATUS_OPTIONS = [
   { label: "Active", value: "active" },
   { label: "Inactive", value: "inactive" },
 ];
+
+const PAGE_SIZE = 100;
 
 const defaultFormValues = {
   targetType: "schedule",
@@ -107,6 +112,35 @@ function mergeSelectedEntity(items, selectedEntity) {
   return [selectedEntity, ...items];
 }
 
+async function fetchAllItems(fetcher, params = {}) {
+  const items = [];
+  let page = 1;
+  let hasMore = true;
+
+  while (hasMore) {
+    const response = await fetcher({
+      ...params,
+      page,
+      limit: PAGE_SIZE,
+      pageSize: PAGE_SIZE,
+    });
+    const currentItems = extractCollection(response);
+    const pagination = extractPagination(response);
+
+    items.push(...currentItems);
+
+    if (pagination?.totalPages) {
+      hasMore = page < Number(pagination.totalPages);
+    } else {
+      hasMore = currentItems.length === PAGE_SIZE;
+    }
+
+    page += 1;
+  }
+
+  return items;
+}
+
 function getScheduleBus(schedule) {
   return schedule?.bus || schedule?.busId || null;
 }
@@ -125,6 +159,19 @@ function getScheduleBusType(schedule) {
 
 function getRouteId(routeValue) {
   return typeof routeValue === "object" ? getEntityId(routeValue) : routeValue || "";
+}
+
+function resolveRouteEntity(routeValue, routes) {
+  const routeId = getRouteId(routeValue);
+
+  if (!routeId) {
+    return typeof routeValue === "object" ? routeValue : null;
+  }
+
+  return (
+    routes.find((route) => String(getEntityId(route)) === String(routeId)) ||
+    (typeof routeValue === "object" ? routeValue : null)
+  );
 }
 
 function getScheduleOptionLabel(schedule) {
@@ -203,6 +250,44 @@ function validatePricingForm(values) {
   return fieldErrors;
 }
 
+function validateIntermediateStopPrices(intermediateStops = []) {
+  return intermediateStops.reduce((fieldErrors, stop, index) => {
+    const priceValue = String(stop?.price ?? "").trim();
+
+    if (priceValue !== "" && (!Number.isFinite(Number(priceValue)) || Number(priceValue) <= 0)) {
+      fieldErrors[`scheduleIntermediateStops.${index}.price`] = [
+        "Intermediate stop price must be greater than 0.",
+      ];
+    }
+
+    return fieldErrors;
+  }, {});
+}
+
+function mapScheduleRouteFieldErrors(fieldErrors = {}, intermediateStopCount = 0) {
+  return Object.entries(fieldErrors).reduce((mappedErrors, [fieldKey, value]) => {
+    mappedErrors[fieldKey] = value;
+
+    const stopPriceMatch = fieldKey.match(/^stops\.(\d+)\.price$/);
+
+    if (stopPriceMatch) {
+      const stopIndex = Number(stopPriceMatch[1]) - 1;
+
+      if (stopIndex >= 0 && stopIndex < intermediateStopCount) {
+        mappedErrors[`scheduleIntermediateStops.${stopIndex}.price`] = value;
+      }
+    }
+
+    const intermediateStopPriceMatch = fieldKey.match(/^intermediateStops\.(\d+)\.price$/);
+
+    if (intermediateStopPriceMatch) {
+      mappedErrors[`scheduleIntermediateStops.${intermediateStopPriceMatch[1]}.price`] = value;
+    }
+
+    return mappedErrors;
+  }, {});
+}
+
 function PricingForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -214,6 +299,7 @@ function PricingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [scheduleRouteFormValues, setScheduleRouteFormValues] = useState(null);
 
   const pageTitle = useMemo(
     () => (isEditMode ? "Edit Route Price" : "Price Management"),
@@ -232,6 +318,10 @@ function PricingForm() {
 
   const selectedScheduleBus = useMemo(() => getScheduleBus(selectedSchedule), [selectedSchedule]);
   const selectedScheduleRoute = useMemo(() => getScheduleRoute(selectedSchedule), [selectedSchedule]);
+  const resolvedSelectedScheduleRoute = useMemo(
+    () => resolveRouteEntity(selectedScheduleRoute, routes),
+    [routes, selectedScheduleRoute],
+  );
   const publishedSchedules = useMemo(
     () => schedules.filter((schedule) => schedule?.isPublished),
     [schedules],
@@ -248,25 +338,26 @@ function PricingForm() {
 
       try {
         const [schedulesResponse, routesResponse, pricingResponse] = await Promise.all([
-          getSchedules(),
-          getRoutes(),
+          fetchAllItems(getSchedules),
+          fetchAllItems(getRoutes),
           isEditMode ? getEntity("pricing", id) : Promise.resolve(null),
         ]);
 
         const pricingRecord = pricingResponse ? extractEntity(pricingResponse) : null;
         const routeEntity =
           pricingRecord && typeof pricingRecord.routeId === "object" ? pricingRecord.routeId : null;
+        const scheduleItems = Array.isArray(schedulesResponse) ? schedulesResponse : extractCollection(schedulesResponse);
+        const routeItems = Array.isArray(routesResponse) ? routesResponse : extractCollection(routesResponse);
 
-        setSchedules(extractCollection(schedulesResponse));
-        setRoutes(mergeSelectedEntity(extractCollection(routesResponse), routeEntity));
+        setSchedules(scheduleItems);
+        setRoutes(mergeSelectedEntity(routeItems, routeEntity));
 
         if (pricingRecord) {
           setFormValues(normalizePricingFormValues(pricingRecord));
         } else {
           setFormValues((current) => ({
             ...current,
-            targetType:
-              extractCollection(schedulesResponse).some((schedule) => schedule?.isPublished) ? "schedule" : "route",
+            targetType: scheduleItems.some((schedule) => schedule?.isPublished) ? "schedule" : "route",
           }));
         }
       } catch (nextError) {
@@ -278,6 +369,15 @@ function PricingForm() {
 
     loadPricingData();
   }, [id, isEditMode]);
+
+  useEffect(() => {
+    if (formValues.targetType !== "schedule" || !resolvedSelectedScheduleRoute) {
+      setScheduleRouteFormValues(null);
+      return;
+    }
+
+    setScheduleRouteFormValues(normalizeRouteFormValues(resolvedSelectedScheduleRoute));
+  }, [formValues.targetType, resolvedSelectedScheduleRoute]);
 
   function clearFieldError(fieldKey) {
     setFieldErrors((current) => {
@@ -330,11 +430,37 @@ function PricingForm() {
     clearFieldError("confirmPrice");
   }
 
+  function handleScheduleIntermediateStopPriceChange(index, value) {
+    setScheduleRouteFormValues((current) => {
+      if (!current) {
+        return current;
+      }
+
+      return {
+        ...current,
+        intermediateStops: current.intermediateStops.map((stop, stopIndex) =>
+          stopIndex === index
+            ? {
+              ...stop,
+              price: value,
+            }
+            : stop,
+        ),
+      };
+    });
+    clearFieldError(`scheduleIntermediateStops.${index}.price`);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError(null);
 
-    const validationErrors = validatePricingForm(formValues);
+    const validationErrors = {
+      ...validatePricingForm(formValues),
+      ...(formValues.targetType === "schedule"
+        ? validateIntermediateStopPrices(scheduleRouteFormValues?.intermediateStops)
+        : {}),
+    };
 
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
@@ -350,13 +476,21 @@ function PricingForm() {
 
     try {
       if (formValues.targetType === "schedule") {
+        const selectedRouteId = getRouteId(resolvedSelectedScheduleRoute);
+
+        if (selectedRouteId && scheduleRouteFormValues) {
+          await updateRoute(selectedRouteId, buildRoutePayload(scheduleRouteFormValues));
+        }
+
         await updateSchedule(formValues.scheduleId, {
           baseFare: Number(formValues.price),
         });
 
         navigate(`/schedules/${formValues.scheduleId}`, {
           state: {
-            notice: "Schedule fare updated successfully.",
+            notice: selectedRouteId && scheduleRouteFormValues?.intermediateStops?.length
+              ? "Schedule fare and intermediate stop prices updated successfully."
+              : "Schedule fare updated successfully.",
           },
         });
         return;
@@ -385,7 +519,14 @@ function PricingForm() {
     } catch (nextError) {
       const normalizedError = normalizeApiError(nextError);
       setError(normalizedError);
-      setFieldErrors(normalizedError.fieldErrors || {});
+      setFieldErrors(
+        formValues.targetType === "schedule"
+          ? mapScheduleRouteFieldErrors(
+            normalizedError.fieldErrors || {},
+            scheduleRouteFormValues?.intermediateStops?.length || 0,
+          )
+          : normalizedError.fieldErrors || {},
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -503,6 +644,69 @@ function PricingForm() {
                     label="Travel Date"
                     value={selectedSchedule?.departureDate ? formatDate(selectedSchedule.departureDate) : "N/A"}
                   />
+                </div>
+              ) : null}
+
+              {selectedSchedule ? (
+                <div className="rounded-[24px] border border-slate-200 bg-slate-50/70 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">Intermediate Station Pricing</h3>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Update the linked route&apos;s stop-wise prices for this published schedule flow.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600">
+                      {(scheduleRouteFormValues?.intermediateStops || []).length} intermediate stop
+                      {(scheduleRouteFormValues?.intermediateStops || []).length === 1 ? "" : "s"}
+                    </span>
+                  </div>
+
+                  {scheduleRouteFormValues?.intermediateStops?.length ? (
+                    <div className="mt-5 space-y-4">
+                      {scheduleRouteFormValues.intermediateStops.map((stop, index) => (
+                        <div
+                          key={stop._id || `schedule-stop-${index}`}
+                          className="rounded-2xl border border-slate-200 bg-white p-4"
+                        >
+                          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                            <div>
+                              <p className="text-sm font-extrabold text-slate-900">{stop.city || `Stop ${index + 1}`}</p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                Arrival {stop.arrivalTime || "N/A"} | Departure {stop.departureTime || "N/A"}
+                              </p>
+                            </div>
+
+                            <div>
+                              <label
+                                htmlFor={`schedule-stop-price-${index}`}
+                                className="mb-2 block text-sm font-semibold text-slate-700"
+                              >
+                                Stop Price
+                              </label>
+                              <input
+                                id={`schedule-stop-price-${index}`}
+                                type="number"
+                                min="1"
+                                value={stop.price || ""}
+                                onChange={(event) => handleScheduleIntermediateStopPriceChange(index, event.target.value)}
+                                placeholder="450"
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-indigo-300 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                              />
+                              <p className="mt-2 text-xs text-slate-400">
+                                Leave empty if this stop should not have its own fare.
+                              </p>
+                              <FieldError errors={fieldErrors[`scheduleIntermediateStops.${index}.price`] || []} />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-4 text-sm text-slate-500">
+                      No intermediate stations are configured on this route yet.
+                    </div>
+                  )}
                 </div>
               ) : null}
 
